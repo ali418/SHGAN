@@ -34,6 +34,20 @@ const BRAND_COLORS = [
   { label: 'Solidarity Gold', value: '#D5AC57' },
 ];
 
+const BUILTIN_MEDIA_LIBRARY = [
+  { labelAr: 'ورشة القيادة النسوية', labelEn: 'Leadership Workshop', url: '/media/hero-leadership-workshop.jpg' },
+  { labelAr: 'تجمع نسوي قاعدي', labelEn: 'Grassroots Gathering', url: '/media/about-grassroots-gathering.jpg' },
+  { labelAr: 'التعاونيات والعدالة الاقتصادية', labelEn: 'Cooperatives Workshop', url: '/media/program-economic-justice.jpg' },
+  { labelAr: 'الرعاية والتعافي الجماعي', labelEn: 'Collective Care Circle', url: '/media/program-economies-of-care.jpg' },
+  { labelAr: 'توزيع سلال غذائية (لافتة شجن)', labelEn: 'Humanitarian Response Banner', url: '/media/program-humanitarian-response.jpg' },
+  { labelAr: 'توزيع السلال الغذائية الميدانية', labelEn: 'Food Basket Distribution', url: '/media/field-food-distribution.jpg' },
+  { labelAr: 'جلسة الحماية بالسترات الرسمية', labelEn: 'Protection Session', url: '/media/program-protection-autonomy.jpg' },
+  { labelAr: 'منتدى القيادة النسوية والسلام', labelEn: 'Leadership & Peace Forum', url: '/media/program-leadership-peace.jpg' },
+  { labelAr: 'مساحات الفتيات والشابات', labelEn: 'Girls & Young Women Space', url: '/media/gallery-girls-young-women.jpg' },
+  { labelAr: 'حقائب الكرامة والدعم', labelEn: 'Dignity Assistance', url: '/media/gallery-dignity-assistance.jpg' },
+  { labelAr: 'التعبئة المجتمعية (راكوبة)', labelEn: 'Community Mobilization', url: '/media/gallery-community-rakuba.jpg' },
+];
+
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const { lang, toggleLanguage, t } = useLanguage();
@@ -77,6 +91,12 @@ export default function AdminDashboard() {
     name_ar: '',
     name_en: '',
     category: 'implementation',
+  });
+
+  const [newSlot, setNewSlot] = useState({
+    title_ar: '',
+    title_en: '',
+    image_url: '',
   });
 
   const showToast = (msg, type = 'success') => {
@@ -157,6 +177,75 @@ export default function AdminDashboard() {
       showToast(t('تم تفريغ الإطار بنجاح', 'Photo removed — frame is now empty'));
     } catch {
       showToast(t('تعذّر التفريغ', 'Failed to clear image'), 'error');
+    }
+  };
+
+  const handleCreateMediaSlot = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api.post('/admin/media-slots', {
+        ...newSlot,
+        section: 'gallery',
+        aspect_ratio: '4:3',
+        display_order: mediaSlots.length + 1,
+      });
+      setMediaSlots((prev) => [...prev, res.data]);
+      setNewSlot({ title_ar: '', title_en: '', image_url: '' });
+      showToast(t('تمت إضافة إطار صورة جديد للمعرض', 'New gallery photo frame added'));
+    } catch {
+      showToast(t('تعذّرت الإضافة', 'Failed to add photo frame'), 'error');
+    }
+  };
+
+  const handleDeleteMediaSlot = async (slotId) => {
+    try {
+      await api.delete(`/admin/media-slots/${slotId}`);
+      setMediaSlots((prev) => prev.filter((s) => s.id !== slotId));
+      showToast(t('تم حذف الإطار من المعرض', 'Gallery frame deleted'));
+    } catch {
+      showToast(t('تعذّر الحذف', 'Failed to delete frame'), 'error');
+    }
+  };
+
+  const handleClearProgramImage = async (prog) => {
+    try {
+      const res = await api.put(`/admin/programs/${prog.id}`, { image_url: null });
+      setPrograms((prev) => prev.map((p) => (p.id === prog.id ? res.data : p)));
+      showToast(t('تم تفريغ صورة البرنامج', 'Programme photo cleared'));
+    } catch {
+      showToast(t('تعذّر التفريغ', 'Failed to clear photo'), 'error');
+    }
+  };
+
+  const handleClearInitiativeImage = async (init) => {
+    try {
+      const res = await api.put(`/admin/initiatives/${init.id}`, { image_url: null });
+      setInitiatives((prev) => prev.map((i) => (i.id === init.id ? res.data : i)));
+      showToast(t('تم تفريغ صورة المبادرة', 'Initiative photo cleared'));
+    } catch {
+      showToast(t('تعذّر التفريغ', 'Failed to clear photo'), 'error');
+    }
+  };
+
+  const handlePostImageUpload = async (post, file) => {
+    if (!file) return;
+    try {
+      const url = await uploadFile(file);
+      const res = await api.put(`/admin/posts/${post.id}`, { image_url: url });
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? res.data : p)));
+      showToast(t('تم تحديث صورة الخبر', 'Post photo updated'));
+    } catch {
+      showToast(t('فشل رفع الصورة', 'Upload failed'), 'error');
+    }
+  };
+
+  const handleClearPostImage = async (post) => {
+    try {
+      const res = await api.put(`/admin/posts/${post.id}`, { image_url: null });
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? res.data : p)));
+      showToast(t('تم تفريغ صورة الخبر', 'Post photo cleared'));
+    } catch {
+      showToast(t('تعذّر التفريغ', 'Failed to clear photo'), 'error');
     }
   };
 
@@ -532,6 +621,60 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              <form
+                onSubmit={handleCreateMediaSlot}
+                className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-xs"
+              >
+                <h3 className="text-sm font-bold text-nile-dark flex items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  {t('إضافة إطار صورة جديد إلى معرض الصور', 'Add New Photo Frame to Gallery')}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <input
+                    required
+                    value={newSlot.title_ar}
+                    onChange={(e) => setNewSlot({ ...newSlot, title_ar: e.target.value })}
+                    placeholder={t('عنوان الصورة بالعربية', 'Photo Title (Arabic)')}
+                    className="rounded-xl border border-slate-300 px-3 py-2"
+                  />
+                  <input
+                    required
+                    value={newSlot.title_en}
+                    onChange={(e) => setNewSlot({ ...newSlot, title_en: e.target.value })}
+                    placeholder="Photo Title (English)"
+                    className="rounded-xl border border-slate-300 px-3 py-2"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label className="flex-1 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-ivory-light border border-ivory-dark px-3 py-2 font-semibold text-nile">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{newSlot.image_url ? t('تم رفع الصورة', 'Uploaded') : t('رفع صورة', 'Upload')}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const url = await uploadFile(file);
+                            setNewSlot((prev) => ({ ...prev, image_url: url }));
+                            showToast(t('تم رفع الصورة وجاهزة للإضافة', 'Photo uploaded'));
+                          } catch {
+                            showToast(t('فشل الرفع', 'Upload failed'), 'error');
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-nile px-4 py-2 font-semibold text-white hover:bg-nile-dark"
+                    >
+                      {t('إضافة', 'Add')}
+                    </button>
+                  </div>
+                </div>
+              </form>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {mediaSlots.map((slot) => (
                   <div key={slot.id} className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4 shadow-xs">
@@ -544,15 +687,27 @@ export default function AdminDashboard() {
                           {lang === 'ar' ? slot.title_ar : slot.title_en}
                         </h3>
                       </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          slot.image_url
-                            ? 'bg-earth/15 text-earth-dark'
-                            : 'bg-terracotta/15 text-terracotta-dark'
-                        }`}
-                      >
-                        {slot.image_url ? t('صورة مرفوعة', 'Populated') : t('إطار فارغ', 'Empty Frame')}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            slot.image_url
+                              ? 'bg-earth/15 text-earth-dark'
+                              : 'bg-terracotta/15 text-terracotta-dark'
+                          }`}
+                        >
+                          {slot.image_url ? t('صورة مرفوعة', 'Populated') : t('إطار فارغ', 'Empty Frame')}
+                        </span>
+                        {slot.section === 'gallery' && !['gallery_1', 'gallery_2', 'gallery_3', 'gallery_4'].includes(slot.slot_key) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMediaSlot(slot.id)}
+                            className="text-red-500 hover:text-red-700 p-1"
+                            title={t('حذف الإطار', 'Delete frame')}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Preview */}
@@ -574,7 +729,7 @@ export default function AdminDashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-nile px-3.5 py-2 text-xs font-semibold text-white hover:bg-nile-dark">
                         <Upload className="h-3.5 w-3.5" />
-                        <span>{t('رفع صورة', 'Upload Photo')}</span>
+                        <span>{t('رفع من جهازك', 'Upload Photo')}</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -582,6 +737,24 @@ export default function AdminDashboard() {
                           onChange={(e) => handleSlotUpload(slot, e.target.files?.[0])}
                         />
                       </label>
+
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          const updated = { ...slot, image_url: e.target.value };
+                          setMediaSlots((prev) => prev.map((s) => (s.id === slot.id ? updated : s)));
+                          handleSlotUpdate(updated);
+                        }}
+                        className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-nile-dark"
+                      >
+                        <option value="">{t('اختر من مكتبة شجن...', 'Pick from SHGAN library...')}</option>
+                        {BUILTIN_MEDIA_LIBRARY.map((item) => (
+                          <option key={item.url} value={item.url}>
+                            {lang === 'ar' ? item.labelAr : item.labelEn}
+                          </option>
+                        ))}
+                      </select>
 
                       {slot.image_url && (
                         <button
@@ -593,6 +766,21 @@ export default function AdminDashboard() {
                           <span>{t('تفريغ الإطار', 'Clear Frame')}</span>
                         </button>
                       )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 text-xs">
+                      <input
+                        type="text"
+                        value={slot.image_url || ''}
+                        onChange={(e) =>
+                          setMediaSlots((prev) =>
+                            prev.map((s) => (s.id === slot.id ? { ...s, image_url: e.target.value } : s))
+                          )
+                        }
+                        placeholder={t('أو الصق رابط صورة خارجي / مسار (مثل /media/...)', 'Or paste external image URL / path')}
+                        className="rounded-lg border border-slate-300 px-3 py-2"
+                        dir="ltr"
+                      />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -741,8 +929,15 @@ export default function AdminDashboard() {
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
+                    <div className="aspect-[16/9] rounded-xl overflow-hidden border border-slate-200 bg-ivory-light flex items-center justify-center">
+                      {prog.image_url ? (
+                        <img src={resolveMediaUrl(prog.image_url)} alt={prog.title_en} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="text-xs text-slate-400">{t('إطار فارغ', 'Empty frame')}</span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-600">{lang === 'ar' ? prog.summary_ar : prog.summary_en}</p>
-                    <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-nile-50 px-3 py-1.5 text-xs font-semibold text-nile hover:bg-nile hover:text-white transition-colors">
                         <Upload className="h-3.5 w-3.5" />
                         <span>{prog.image_url ? t('تغيير الصورة', 'Change Photo') : t('رفع صورة', 'Upload Photo')}</span>
@@ -753,9 +948,16 @@ export default function AdminDashboard() {
                           onChange={(e) => handleProgramImageUpload(prog, e.target.files?.[0])}
                         />
                       </label>
-                      <span className="text-[11px] text-slate-500">
-                        {prog.image_url ? t('صورة مرفوعة', 'Photo attached') : t('إطار فارغ', 'Empty frame')}
-                      </span>
+                      {prog.image_url && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearProgramImage(prog)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{t('تفريغ', 'Clear')}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -768,6 +970,13 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {initiatives.map((init) => (
                 <div key={init.id} className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+                  <div className="aspect-[16/9] rounded-xl overflow-hidden border border-slate-200 bg-ivory-light flex items-center justify-center">
+                    {init.image_url ? (
+                      <img src={resolveMediaUrl(init.image_url)} alt={init.title_en} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-xs text-slate-400">{t('إطار فارغ', 'Empty frame')}</span>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 gap-2.5 text-xs">
                     <input
                       value={init.title_ar}
@@ -803,16 +1012,27 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-nile-50 px-3 py-1.5 text-xs font-semibold text-nile">
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>{t('رفع صورة', 'Upload Photo')}</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => handleInitiativeImageUpload(init, e.target.files?.[0])}
-                      />
-                    </label>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-nile-50 px-3 py-1.5 text-xs font-semibold text-nile">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{init.image_url ? t('تغيير الصورة', 'Change Photo') : t('رفع صورة', 'Upload Photo')}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => handleInitiativeImageUpload(init, e.target.files?.[0])}
+                        />
+                      </label>
+                      {init.image_url && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearInitiativeImage(init)}
+                          className="rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100"
+                        >
+                          {t('تفريغ', 'Clear')}
+                        </button>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => handleSaveInitiative(init)}
@@ -920,24 +1140,54 @@ export default function AdminDashboard() {
                 {posts.map((post) => (
                   <div
                     key={post.id}
-                    className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-4"
+                    className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div>
-                      <span className="text-[11px] font-bold uppercase text-plum">{post.category}</span>
-                      <h4 className="text-sm font-bold text-nile-dark">
-                        {lang === 'ar' ? post.title_ar : post.title_en}
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-                        {lang === 'ar' ? post.excerpt_ar : post.excerpt_en}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-16 w-24 rounded-xl overflow-hidden border border-slate-200 bg-ivory-light shrink-0 flex items-center justify-center">
+                        {post.image_url ? (
+                          <img src={resolveMediaUrl(post.image_url)} alt={post.title_en} className="h-full w-full object-cover" />
+                        ) : (
+                          <ImageIcon className="h-5 w-5 text-slate-300" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold uppercase text-plum">{post.category}</span>
+                        <h4 className="text-sm font-bold text-nile-dark truncate">
+                          {lang === 'ar' ? post.title_ar : post.title_en}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                          {lang === 'ar' ? post.excerpt_ar : post.excerpt_en}
+                        </p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePost(post.id)}
-                      className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-nile-50 px-2.5 py-1.5 text-xs font-semibold text-nile hover:bg-nile hover:text-white">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{t('صورة', 'Photo')}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => handlePostImageUpload(post, e.target.files?.[0])}
+                        />
+                      </label>
+                      {post.image_url && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearPostImage(post)}
+                          className="rounded-lg bg-ivory-light px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-ivory-dark"
+                        >
+                          {t('تفريغ', 'Clear')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePost(post.id)}
+                        className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

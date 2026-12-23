@@ -21,3 +21,6 @@ backend/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Raw unoptimized media backups
+_raw_photos_backup/

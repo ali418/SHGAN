@@ -142,6 +142,41 @@ exports.clearMediaSlotImage = async (req, res, next) => {
   }
 };
 
+exports.createMediaSlot = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const slot_key = body.slot_key || `gallery_${Date.now().toString().slice(-6)}`;
+    const created = await MediaSlot.create({
+      slot_key,
+      section: body.section || 'gallery',
+      title_ar: body.title_ar || 'صورة ميدانية جديدة',
+      title_en: body.title_en || 'New Field Photo',
+      placeholder_hint_ar: body.placeholder_hint_ar || 'مساحة مخصصة لصورة ميدانية',
+      placeholder_hint_en: body.placeholder_hint_en || 'Reserved field photo frame',
+      aspect_ratio: body.aspect_ratio || '4:3',
+      image_url: body.image_url || null,
+      alt_ar: body.alt_ar || body.title_ar || null,
+      alt_en: body.alt_en || body.title_en || null,
+      consent_verified: Boolean(body.consent_verified),
+      display_order: body.display_order || 99,
+    });
+    return res.status(201).json(created);
+  } catch (err) {
+    return next(err);
+  }
+};
+
+exports.deleteMediaSlot = async (req, res, next) => {
+  try {
+    const slot = await MediaSlot.findByPk(req.params.id);
+    if (!slot) return res.status(404).json({ error: 'Media slot not found' });
+    await slot.destroy();
+    return res.json({ deleted: true });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 // Programs CRUD
 exports.listPrograms = async (_req, res, next) => {
   try {

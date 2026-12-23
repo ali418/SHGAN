@@ -50,12 +50,20 @@ app.use('/uploads', express.static(uploadDir));
 app.get('/api/health', async (_req, res) => {
   try {
     await sequelize.authenticate();
-    return res.status(200).json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+    const tables = await sequelize.getQueryInterface().showAllTables();
+    return res.status(200).json({
+      status: 'ok',
+      database: 'connected',
+      tablesCount: tables.length,
+      tables,
+      timestamp: new Date().toISOString(),
+    });
   } catch (err) {
     return res.status(200).json({
       status: 'ok',
       database: 'disconnected',
-      hint: 'Attach PostgreSQL DATABASE_URL in Railway Variables to enable database persistence.',
+      error: err.message,
+      hint: 'Attach PostgreSQL DATABASE_URL in Railway Variables (and remove DB_SSL=true if using internal postgres.railway.internal).',
       timestamp: new Date().toISOString(),
     });
   }

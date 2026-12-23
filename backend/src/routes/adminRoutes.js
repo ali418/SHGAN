@@ -17,8 +17,10 @@ router.put('/settings/:key', adminController.updateSetting);
 
 // Media Slots (Photo Frames)
 router.get('/media-slots', adminController.listMediaSlots);
+router.post('/media-slots', adminController.createMediaSlot);
 router.put('/media-slots/:id', adminController.updateMediaSlot);
 router.delete('/media-slots/:id/image', adminController.clearMediaSlotImage);
+router.delete('/media-slots/:id', adminController.deleteMediaSlot);
 
 // Programs
 router.get('/programs', adminController.listPrograms);
